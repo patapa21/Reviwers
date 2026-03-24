@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QA Interview Reviewer</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --border: #1e1e2e;
+    --accent: #00e5a0;
+    --accent2: #ff6b35;
+    --accent3: #7c5cfc;
+    --text: #e8e8f0;
+    --muted: #6b6b85;
+    --correct: #00e5a0;
+    --wrong: #ff4d6d;
+    --card: #16161f;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* Noise texture overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.4;
+  }
+
+  .app { position: relative; z-index: 1; max-width: 860px; margin: 0 auto; padding: 32px 20px 80px; }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 48px;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .logo-block {}
+  .logo-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: 800;
+    line-height: 1.05;
+    color: var(--text);
+  }
+  h1 span { color: var(--accent); }
+
+  .score-badge {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 24px;
+    text-align: center;
+    min-width: 120px;
+  }
+  .score-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .score-label { font-size: 11px; color: var(--muted); letter-spacing: 1px; margin-top: 4px; }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 32px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 9px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s;
+    letter-spacing: 0.3px;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active {
+    background: var(--accent);
+    color: var(--bg);
+  }
+
+  /* SECTION VIEWS */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* TOPIC GRID (home) */
+  .topic-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 14px;
+    margin-bottom: 32px;
+  }
+  .topic-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .topic-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.3s;
+  }
+  .topic-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .topic-card:hover::before { transform: scaleX(1); }
+  .topic-icon { font-size: 24px; margin-bottom: 10px; }
+  .topic-name { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .topic-count { font-size: 12px; color: var(--muted); font-family: 'Space Mono', monospace; }
+  .topic-progress {
+    margin-top: 12px;
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .topic-progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+
+  /* QUIZ AREA */
+  .quiz-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .quiz-title { font-size: 13px; color: var(--muted); font-family: 'Space Mono', monospace; letter-spacing: 1px; }
+  .quiz-counter { font-size: 13px; color: var(--accent); font-family: 'Space Mono', monospace; }
+
+  .progress-bar {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-bottom: 32px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent3), var(--accent));
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+
+  .question-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 32px;
+    margin-bottom: 20px;
+    animation: slideUp 0.3s ease;
+  }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .q-category {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--accent3);
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+  .q-text {
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.5;
+    margin-bottom: 28px;
+    color: var(--text);
+  }
+
+  .options { display: grid; gap: 10px; }
+  .option-btn {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 400;
+    padding: 14px 18px;
+    border-radius: 10px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.18s;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .option-btn:hover:not(:disabled) { border-color: var(--accent3); color: var(--text); background: rgba(124,92,252,0.08); }
+  .option-btn .opt-letter {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    background: var(--border);
+    color: var(--muted);
+    width: 24px; height: 24px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.18s;
+  }
+  .option-btn.correct { border-color: var(--correct); background: rgba(0,229,160,0.08); }
+  .option-btn.correct .opt-letter { background: var(--correct); color: var(--bg); }
+  .option-btn.wrong { border-color: var(--wrong); background: rgba(255,77,109,0.08); }
+  .option-btn.wrong .opt-letter { background: var(--wrong); color: #fff; }
+  .option-btn:disabled { cursor: default; }
+
+  .explanation {
+    margin-top: 20px;
+    padding: 16px 20px;
+    background: rgba(0,229,160,0.05);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text);
+    animation: fadeIn 0.3s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .explanation strong { color: var(--accent); }
+
+  .quiz-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    padding: 12px 24px;
+    border-radius: 10px;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    letter-spacing: 0.3px;
+  }
+  .btn-primary { background: var(--accent); color: var(--bg); }
+  .btn-primary:hover { background: #00ffb3; transform: translateY(-1px); }
+  .btn-secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--muted); }
+
+  /* FLASHCARD */
+  .flashcard-wrap {
+    perspective: 1200px;
+    margin-bottom: 24px;
+    cursor: pointer;
+  }
+  .flashcard {
+    position: relative;
+    width: 100%;
+    min-height: 220px;
+    transform-style: preserve-3d;
+    transition: transform 0.5s cubic-bezier(0.4,0,0.2,1);
+  }
+  .flashcard.flipped { transform: rotateY(180deg); }
+  .card-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 36px 32px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  .card-face.back { transform: rotateY(180deg); background: var(--surface); border-color: var(--accent3); }
+  .card-hint {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin-bottom: 16px;
+    text-transform: uppercase;
+  }
+  .card-term { font-size: 22px; font-weight: 700; line-height: 1.3; }
+  .card-def { font-size: 15px; line-height: 1.6; color: var(--text); }
+  .card-def strong { color: var(--accent); }
+
+  .flashcard-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .fc-counter {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* CHEATSHEET */
+  .cheatsheet { display: grid; gap: 20px; }
+  .cs-section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .cs-header {
+    padding: 16px 20px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .cs-body { padding: 20px; }
+  .cs-item {
+    display: flex;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .cs-item:last-child { border-bottom: none; }
+  .cs-key {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--accent2);
+    min-width: 120px;
+    flex-shrink: 0;
+    padding-top: 1px;
+  }
+  .cs-val { color: var(--text); }
+  .tag {
+    display: inline-block;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: rgba(0,229,160,0.1);
+    color: var(--accent);
+    border: 1px solid rgba(0,229,160,0.2);
+    margin-right: 4px;
+  }
+
+  /* RESULTS */
+  .result-screen {
+    text-align: center;
+    padding: 40px 20px;
+    animation: slideUp 0.4s ease;
+  }
+  .result-emoji { font-size: 56px; margin-bottom: 16px; }
+  .result-title { font-size: 32px; font-weight: 800; margin-bottom: 8px; }
+  .result-sub { font-size: 15px; color: var(--muted); margin-bottom: 32px; }
+  .result-stats {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+  }
+  .stat-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 28px;
+    min-width: 100px;
+  }
+  .stat-num { font-family: 'Space Mono', monospace; font-size: 28px; font-weight: 700; }
+  .stat-lbl { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .correct-color { color: var(--correct); }
+  .wrong-color { color: var(--wrong); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo-block">
+      <div class="logo-tag">// interview prep</div>
+      <h1>Junior QA<br><span>Reviewer</span></h1>
+    </div>
+    <div class="score-badge">
+      <div class="score-num" id="total-score">0</div>
+      <div class="score-label">TOTAL XP</div>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showView('home')">🏠 Topics</button>
+    <button class="tab-btn" onclick="showView('quiz')">🧪 Quiz</button>
+    <button class="tab-btn" onclick="showView('flashcards')">🃏 Flashcards</button>
+    <button class="tab-btn" onclick="showView('cheatsheet')">📋 Cheatsheet</button>
+  </div>
+
+  <!-- HOME -->
+  <div class="view active" id="view-home">
+    <div class="topic-grid" id="topic-grid"></div>
+  </div>
+
+  <!-- QUIZ -->
+  <div class="view" id="view-quiz">
+    <div id="quiz-container"></div>
+  </div>
+
+  <!-- FLASHCARDS -->
+  <div class="view" id="view-flashcards">
+    <div style="margin-bottom:20px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+      <div>
+        <div style="font-size:13px;color:var(--muted);font-family:'Space Mono',monospace;letter-spacing:1px;margin-bottom:4px;">FLASHCARDS</div>
+        <div style="font-weight:700;font-size:18px;">Tap card to reveal answer</div>
+      </div>
+      <select id="fc-filter" onchange="loadFlashcards()" style="background:var(--surface);border:1px solid var(--border);color:var(--text);font-family:'Syne',sans-serif;font-size:13px;padding:8px 14px;border-radius:8px;cursor:pointer;">
+        <option value="all">All Topics</option>
+      </select>
+    </div>
+    <div class="flashcard-wrap" onclick="flipCard()">
+      <div class="flashcard" id="flashcard">
+        <div class="card-face front">
+          <div class="card-hint">tap to flip</div>
+          <div class="card-term" id="fc-front">Loading...</div>
+        </div>
+        <div class="card-face back">
+          <div class="card-hint">answer</div>
+          <div class="card-def" id="fc-back">...</div>
+        </div>
+      </div>
+    </div>
+    <div class="flashcard-nav">
+      <button class="btn btn-secondary" onclick="fcNav(-1)">← Prev</button>
+      <span class="fc-counter" id="fc-counter">1 / 1</span>
+      <button class="btn btn-secondary" onclick="fcNav(1)">Next →</button>
+    </div>
+  </div>
+
+  <!-- CHEATSHEET -->
+  <div class="view" id="view-cheatsheet">
+    <div class="cheatsheet" id="cheatsheet-content"></div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const topics = [
+  { id: 'core', name: 'Core QA Concepts', icon: '🧪', color: '#00e5a0' },
+  { id: 'defects', name: 'Defect Management', icon: '🐛', color: '#ff6b35' },
+  { id: 'types', name: 'Testing Types', icon: '🔬', color: '#7c5cfc' },
+  { id: 'api', name: 'API Testing', icon: '🔗', color: '#00b4d8' },
+  { id: 'sql', name: 'Basic SQL', icon: '🗄️', color: '#f4a261' },
+  { id: 'agile', name: 'Agile / Scrum', icon: '🔄', color: '#e63946' },
+];
+
+const questions = [
+  // CORE
+  { topic:'core', q:'What does SDLC stand for?', opts:['Software Design Life Cycle','Software Development Life Cycle','System Development Logic Cycle','Software Debugging Life Cycle'], ans:1, exp:'<strong>SDLC = Software Development Life Cycle</strong>. It describes the stages of building software: requirements, design, development, testing, deployment, and maintenance. QA is involved throughout, especially in the testing phase.' },
+  { topic:'core', q:'What is the difference between Verification and Validation?', opts:['They are the same thing','Verification = Are we building it right? Validation = Are we building the right thing?','Verification = Are we building the right thing? Validation = Are we building it right?','Verification is only for code; Validation is for UI'], ans:1, exp:'<strong>Verification</strong> checks process and documents (reviews, walkthroughs) — "are we building it right?" <strong>Validation</strong> checks the final product against user needs — "are we building the right thing?"' },
+  { topic:'core', q:'In the STLC, which phase comes right after Test Planning?', opts:['Test Execution','Test Closure','Test Design / Case Development','Requirements Analysis'], ans:2, exp:'STLC order: Requirements Analysis → <strong>Test Planning → Test Design → Environment Setup → Test Execution → Test Closure</strong>.' },
+  { topic:'core', q:'What is Boundary Value Analysis (BVA)?', opts:['Testing with random values','Testing values at the edges of valid ranges','Testing only invalid inputs','Testing with the most common user inputs'], ans:1, exp:'<strong>BVA</strong> tests at the boundaries of input ranges (e.g., if valid is 1–100, test 0, 1, 100, 101). Bugs often hide at boundaries.' },
+  { topic:'core', q:'What is a Traceability Matrix used for?', opts:['Tracking bug severity','Linking requirements to test cases','Measuring test execution speed','Scheduling QA sprints'], ans:1, exp:'A <strong>Requirements Traceability Matrix (RTM)</strong> maps each requirement to its test case(s), ensuring full test coverage and nothing is missed.' },
+  // DEFECTS
+  { topic:'defects', q:'What is the difference between Severity and Priority?', opts:['They are the same','Severity = impact on the system; Priority = urgency to fix','Priority = impact on the system; Severity = urgency to fix','Severity is set by the PM; Priority is set by the QA'], ans:1, exp:'<strong>Severity</strong> = how badly the bug impacts functionality (technical impact). <strong>Priority</strong> = how urgently it needs to be fixed (business importance). A typo on the homepage = low severity but high priority.' },
+  { topic:'defects', q:'Which of these is a standard status in the bug life cycle?', opts:['Rejected','Ignored','Scheduled','Deployed'], ans:0, exp:'The bug life cycle typically includes: New → Assigned → Open → Fixed → Retest → <strong>Closed</strong> or <strong>Rejected</strong>. Rejected means the dev doesn\'t consider it a bug.' },
+  { topic:'defects', q:'What should always be included in a good bug report?', opts:['Only the error message','Steps to reproduce, expected result, actual result, and environment','Just a screenshot','The developer\'s name'], ans:1, exp:'A complete bug report includes: <strong>Title, Steps to Reproduce, Expected Result, Actual Result, Environment, Severity/Priority, and attachments</strong> (screenshots/logs). This makes it reproducible and actionable.' },
+  { topic:'defects', q:'What does "Reopen" mean in a bug life cycle?', opts:['A bug that was never fixed','A bug that was closed but the fix didn\'t work','A duplicate bug','A bug with no steps to reproduce'], ans:1, exp:'<strong>Reopen</strong> means the tester retested the bug after the developer marked it Fixed, but the issue still exists. It goes back to the developer.' },
+  // TYPES
+  { topic:'types', q:'What is Regression Testing?', opts:['Testing new features only','Testing to ensure new changes didn\'t break existing functionality','Testing performance under load','Testing the UI layout'], ans:1, exp:'<strong>Regression testing</strong> re-runs existing test cases after code changes to confirm previously working features still work. It\'s a safety net against unintended side effects.' },
+  { topic:'types', q:'What is Smoke Testing?', opts:['Testing all edge cases thoroughly','A quick build verification test to check basic functionality','Performance testing under heavy load','Security vulnerability scanning'], ans:1, exp:'<strong>Smoke testing</strong> is a shallow, quick test after a new build to verify the core features work. If smoke tests fail, the build is rejected before deeper testing begins.' },
+  { topic:'types', q:'UAT stands for?', opts:['Unit Automation Testing','User Acceptance Testing','Unified API Test','Usability Accessibility Test'], ans:1, exp:'<strong>UAT (User Acceptance Testing)</strong> is performed by end-users or stakeholders to verify the system meets their business requirements before going live.' },
+  { topic:'types', q:'What best describes Exploratory Testing?', opts:['Running scripted test cases step-by-step','Automated testing using scripts','Unscripted, experience-based testing where you explore the app freely','Load testing on production servers'], ans:2, exp:'<strong>Exploratory testing</strong> is simultaneous learning, test design, and execution. The tester explores the app without predefined scripts, relying on intuition and domain knowledge to find unexpected bugs.' },
+  // API
+  { topic:'api', q:'What HTTP status code means "Not Found"?', opts:['200','401','500','404'], ans:3, exp:'<strong>404 Not Found</strong> = the resource doesn\'t exist. Common status codes: 200 (OK), 201 (Created), 400 (Bad Request), 401 (Unauthorized), 403 (Forbidden), 404 (Not Found), 500 (Server Error).' },
+  { topic:'api', q:'In REST API testing, which HTTP method is used to CREATE a resource?', opts:['GET','PUT','POST','DELETE'], ans:2, exp:'<strong>POST</strong> creates a new resource. GET retrieves, PUT updates/replaces, PATCH partially updates, DELETE removes.' },
+  { topic:'api', q:'What tool is most commonly used for manual API testing?', opts:['Selenium','Postman','JIRA','Jenkins'], ans:1, exp:'<strong>Postman</strong> is the industry-standard tool for manual API testing. It allows you to send HTTP requests, inspect responses, write tests, and organize test collections.' },
+  { topic:'api', q:'What does a 401 status code mean?', opts:['Server error','Request was successful','Resource not found','Unauthorized — authentication is required'], ans:3, exp:'<strong>401 Unauthorized</strong> means the request requires authentication. The client must provide valid credentials (e.g., API key or token) to access the resource.' },
+  // SQL
+  { topic:'sql', q:'Which SQL clause filters rows based on a condition?', opts:['ORDER BY','GROUP BY','WHERE','HAVING'], ans:2, exp:'<strong>WHERE</strong> filters individual rows before grouping. HAVING filters after GROUP BY. ORDER BY sorts results. GROUP BY aggregates rows.' },
+  { topic:'sql', q:'What does a JOIN do in SQL?', opts:['Deletes duplicate rows','Combines rows from two or more tables based on a related column','Creates a new table','Sorts results alphabetically'], ans:1, exp:'<strong>JOIN</strong> merges rows from two tables based on a matching column. Types: INNER JOIN (matching rows only), LEFT JOIN (all left + matching right), RIGHT JOIN, FULL OUTER JOIN.' },
+  { topic:'sql', q:'As a QA engineer, why would you use SQL?', opts:['To deploy builds to production','To write automation scripts','To verify that data in the database matches expected test results','To design API endpoints'], ans:2, exp:'QA uses SQL to <strong>verify backend data</strong> — after a test action, you can query the DB to confirm data was saved correctly, updated, or deleted as expected.' },
+  // AGILE
+  { topic:'agile', q:'What is a Sprint in Scrum?', opts:['A production deployment','A time-boxed iteration (usually 1-4 weeks) where a team completes planned work','A type of regression test','A meeting to review bugs'], ans:1, exp:'A <strong>Sprint</strong> is a short, fixed-length development cycle (typically 1–4 weeks). At the end of each sprint, a potentially shippable increment should be delivered.' },
+  { topic:'agile', q:'What is the Definition of Done (DoD)?', opts:['The acceptance criteria for a single user story','A shared checklist of what "complete" means for any piece of work','A list of known bugs','The sprint backlog'], ans:1, exp:'The <strong>DoD</strong> is a team-agreed checklist that defines when work is truly complete — e.g., code reviewed, tests written, QA passed, docs updated. It prevents incomplete work from being called "done."' },
+  { topic:'agile', q:'In Agile, what does QA typically do during Sprint Planning?', opts:['Nothing — QA joins at the end of the sprint','Reviews test results from last sprint only','Helps estimate testing effort and review acceptance criteria for user stories','Deploys the build'], ans:2, exp:'In Sprint Planning, QA <strong>reviews acceptance criteria, helps estimate testing effort</strong>, and flags unclear requirements early — shifting quality left instead of testing everything at the end.' },
+];
+
+const flashcards = [
+  { topic:'core', front:'SDLC', back:'<strong>Software Development Life Cycle</strong> — the process for planning, creating, testing, and delivering software. Stages: Requirements → Design → Development → Testing → Deployment → Maintenance.' },
+  { topic:'core', front:'STLC', back:'<strong>Software Testing Life Cycle</strong> — QA\'s own process within SDLC: Requirements Analysis → Test Planning → Test Design → Environment Setup → Test Execution → Test Closure.' },
+  { topic:'core', front:'Verification vs Validation', back:'<strong>Verification</strong>: "Are we building it right?" (process checks, reviews)<br><strong>Validation</strong>: "Are we building the right thing?" (testing against user needs)' },
+  { topic:'core', front:'Equivalence Partitioning', back:'Dividing inputs into groups (partitions) where all values in a group are expected to behave the same. Test one value per partition instead of all values.' },
+  { topic:'core', front:'Boundary Value Analysis', back:'Testing at the edges of input ranges — just below min, at min, at max, just above max. Bugs love boundaries!' },
+  { topic:'defects', front:'Severity vs Priority', back:'<strong>Severity</strong>: technical impact on the system (Critical/High/Medium/Low)<br><strong>Priority</strong>: business urgency to fix it. A typo on the homepage = Low Severity, High Priority.' },
+  { topic:'defects', front:'Bug Life Cycle', back:'New → Assigned → Open → Fixed → Retest → Closed (or Reopen / Rejected / Deferred depending on outcome).' },
+  { topic:'defects', front:'Good Bug Report', back:'Includes: <strong>Title, Steps to Reproduce, Expected Result, Actual Result, Environment, Severity, Priority, Screenshots/Logs</strong>.' },
+  { topic:'types', front:'Smoke Testing', back:'Quick, shallow test after a new build to check basic functionality. If smoke tests fail → reject the build. Also called "Build Verification Testing."' },
+  { topic:'types', front:'Regression Testing', back:'Re-running existing test cases after changes to ensure nothing previously working is now broken. A safety net against side effects.' },
+  { topic:'types', front:'Exploratory Testing', back:'Unscripted, experience-based testing. The tester learns, designs, and executes tests simultaneously — great for finding unexpected bugs.' },
+  { topic:'types', front:'UAT', back:'<strong>User Acceptance Testing</strong> — performed by end-users or business stakeholders to verify the system meets their real-world needs before go-live.' },
+  { topic:'api', front:'HTTP Status Codes', back:'200 OK · 201 Created · 400 Bad Request · 401 Unauthorized · 403 Forbidden · 404 Not Found · 500 Internal Server Error' },
+  { topic:'api', front:'REST HTTP Methods', back:'GET (read) · POST (create) · PUT (update/replace) · PATCH (partial update) · DELETE (remove)' },
+  { topic:'sql', front:'Basic SQL Clauses', back:'SELECT (choose columns) · FROM (table) · WHERE (filter rows) · JOIN (combine tables) · GROUP BY (aggregate) · ORDER BY (sort) · HAVING (filter groups)' },
+  { topic:'agile', front:'Sprint', back:'A time-boxed iteration (1–4 weeks) where a Scrum team delivers a potentially shippable product increment.' },
+  { topic:'agile', front:'Definition of Done', back:'A team-agreed checklist defining what "complete" means: e.g., code reviewed, unit tests pass, QA signed off, acceptance criteria met.' },
+  { topic:'agile', front:'Acceptance Criteria', back:'Conditions a user story must satisfy to be accepted by the product owner. QA uses these to write test cases and determine pass/fail.' },
+];
+
+const cheatsheetData = [
+  {
+    title: '🧪 Core Concepts', items: [
+      { key:'SDLC', val:'Software Development Life Cycle — the full process of building software.' },
+      { key:'STLC', val:'Software Testing Life Cycle — QA\'s process within SDLC.' },
+      { key:'Verification', val:'Are we building it right? (process/document reviews)' },
+      { key:'Validation', val:'Are we building the right thing? (testing the actual product)' },
+      { key:'Equivalence Part.', val:'Group inputs into partitions; test one value per partition.' },
+      { key:'Boundary Value', val:'Test at the edges of valid input ranges.' },
+      { key:'Traceability Matrix', val:'Links each requirement to its test case(s) for full coverage.' },
+    ]
+  },
+  {
+    title: '🐛 Defect Management', items: [
+      { key:'Severity', val:'Technical impact on the system. (Critical / High / Medium / Low)' },
+      { key:'Priority', val:'Business urgency to fix. Can differ from severity.' },
+      { key:'Bug Life Cycle', val:'New → Assigned → Open → Fixed → Retest → Closed / Reopen' },
+      { key:'Bug Report Must-Haves', val:'Steps to reproduce, expected result, actual result, environment, screenshots.' },
+    ]
+  },
+  {
+    title: '🔬 Testing Types', items: [
+      { key:'Smoke', val:'Quick build sanity check. If it fails, reject the build.' },
+      { key:'Sanity', val:'Narrow check on a specific bug fix or feature.' },
+      { key:'Regression', val:'Ensure changes didn\'t break existing features.' },
+      { key:'Integration', val:'Test how modules interact with each other.' },
+      { key:'UAT', val:'End-user/stakeholder acceptance before go-live.' },
+      { key:'Exploratory', val:'Unscripted, experience-driven testing.' },
+    ]
+  },
+  {
+    title: '🔗 API Testing', items: [
+      { key:'GET', val:'Read/retrieve a resource.' },
+      { key:'POST', val:'Create a new resource.' },
+      { key:'PUT', val:'Update/replace a resource.' },
+      { key:'DELETE', val:'Remove a resource.' },
+      { key:'200', val:'OK — success.' },
+      { key:'201', val:'Created — resource created.' },
+      { key:'400', val:'Bad Request — client sent invalid data.' },
+      { key:'401', val:'Unauthorized — authentication required.' },
+      { key:'404', val:'Not Found — resource doesn\'t exist.' },
+      { key:'500', val:'Internal Server Error — something broke on the server.' },
+    ]
+  },
+  {
+    title: '🗄️ SQL Quick Reference', items: [
+      { key:'SELECT * FROM t', val:'Get all columns from table t.' },
+      { key:'WHERE col = val', val:'Filter rows matching a condition.' },
+      { key:'JOIN ... ON', val:'Combine rows from two tables on a matching column.' },
+      { key:'GROUP BY', val:'Aggregate rows by a column.' },
+      { key:'ORDER BY col DESC', val:'Sort results descending.' },
+      { key:'COUNT(*)', val:'Count the number of rows.' },
+    ]
+  },
+  {
+    title: '🔄 Agile / Scrum', items: [
+      { key:'Sprint', val:'1–4 week time-boxed iteration to deliver working software.' },
+      { key:'User Story', val:'"As a [user], I want [goal] so that [reason]."' },
+      { key:'Acceptance Criteria', val:'Conditions a story must meet to be accepted.' },
+      { key:'Definition of Done', val:'Team checklist for what "complete" really means.' },
+      { key:'Retrospective', val:'Sprint review of what went well / what to improve.' },
+      { key:'Backlog Grooming', val:'Refining and estimating upcoming user stories.' },
+    ]
+  }
+];
+
+// ============================================================
+// STATE
+// ============================================================
+let currentView = 'home';
+let quizQuestions = [];
+let quizIndex = 0;
+let quizAnswered = false;
+let quizScore = 0;
+let quizTopic = 'all';
+let totalXP = 0;
+
+let fcCards = [];
+let fcIndex = 0;
+let fcFlipped = false;
+
+const topicScores = {};
+topics.forEach(t => topicScores[t.id] = { correct: 0, total: 0 });
+
+// ============================================================
+// VIEW NAVIGATION
+// ============================================================
+function showView(v) {
+  document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('view-' + v).classList.add('active');
+  document.querySelectorAll('.tab-btn')[['home','quiz','flashcards','cheatsheet'].indexOf(v)].classList.add('active');
+  currentView = v;
+  if (v === 'flashcards') loadFlashcards();
+  if (v === 'cheatsheet') renderCheatsheet();
+}
+
+// ============================================================
+// HOME / TOPICS
+// ============================================================
+function renderTopics() {
+  const grid = document.getElementById('topic-grid');
+  grid.innerHTML = topics.map(t => {
+    const s = topicScores[t.id];
+    const pct = s.total > 0 ? Math.round(s.correct / s.total * 100) : 0;
+    const count = questions.filter(q => q.topic === t.id).length;
+    return `
+    <div class="topic-card" onclick="startQuiz('${t.id}')">
+      <div class="topic-icon">${t.icon}</div>
+      <div class="topic-name">${t.name}</div>
+      <div class="topic-count">${count} questions</div>
+      <div class="topic-progress">
+        <div class="topic-progress-fill" style="width:${pct}%;background:${t.color}"></div>
+      </div>
+    </div>`;
+  }).join('');
+  // Add "All Topics" card
+  grid.innerHTML += `
+  <div class="topic-card" onclick="startQuiz('all')" style="border-style:dashed;">
+    <div class="topic-icon">🎯</div>
+    <div class="topic-name">All Topics Mix</div>
+    <div class="topic-count">${questions.length} questions</div>
+    <div class="topic-progress"><div class="topic-progress-fill" style="width:0%"></div></div>
+  </div>`;
+}
+
+// ============================================================
+// QUIZ
+// ============================================================
+function startQuiz(topic) {
+  quizTopic = topic;
+  quizQuestions = (topic === 'all' ? [...questions] : questions.filter(q => q.topic === topic));
+  quizQuestions = shuffle(quizQuestions);
+  quizIndex = 0;
+  quizScore = 0;
+  quizAnswered = false;
+  showView('quiz');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const container = document.getElementById('quiz-container');
+  if (quizIndex >= quizQuestions.length) {
+    renderResults();
+    return;
+  }
+  const q = quizQuestions[quizIndex];
+  const topicObj = topics.find(t => t.id === q.topic);
+  const letters = ['A','B','C','D'];
+  container.innerHTML = `
+    <div class="quiz-header">
+      <span class="quiz-title">${topicObj ? topicObj.icon + ' ' + topicObj.name : 'QUIZ'}</span>
+      <span class="quiz-counter">${quizIndex + 1} / ${quizQuestions.length}</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${(quizIndex/quizQuestions.length)*100}%"></div></div>
+    <div class="question-card">
+      <div class="q-category">${topicObj ? topicObj.name.toUpperCase() : ''}</div>
+      <div class="q-text">${q.q}</div>
+      <div class="options">
+        ${q.opts.map((opt, i) => `
+          <button class="option-btn" onclick="selectAnswer(${i})" id="opt-${i}">
+            <span class="opt-letter">${letters[i]}</span>
+            ${opt}
+          </button>`).join('')}
+      </div>
+      <div id="explanation-area"></div>
+    </div>
+    <div class="quiz-actions">
+      <button class="btn btn-secondary" onclick="startQuiz('${quizTopic}')">↺ Restart</button>
+      <button class="btn btn-primary" id="next-btn" onclick="nextQuestion()" style="display:none">Next →</button>
+    </div>`;
+}
+
+function selectAnswer(i) {
+  if (quizAnswered) return;
+  quizAnswered = true;
+  const q = quizQuestions[quizIndex];
+  const correct = q.ans;
+  document.querySelectorAll('.option-btn').forEach((btn, idx) => {
+    btn.disabled = true;
+    if (idx === correct) btn.classList.add('correct');
+    if (idx === i && i !== correct) btn.classList.add('wrong');
+  });
+  const expArea = document.getElementById('explanation-area');
+  expArea.innerHTML = `<div class="explanation">💡 ${q.exp}</div>`;
+  if (i === correct) {
+    quizScore++;
+    totalXP += 10;
+    topicScores[q.topic].correct++;
+    document.getElementById('total-score').textContent = totalXP;
+  }
+  topicScores[q.topic].total++;
+  document.getElementById('next-btn').style.display = 'inline-block';
+}
+
+function nextQuestion() {
+  quizIndex++;
+  quizAnswered = false;
+  renderQuestion();
+}
+
+function renderResults() {
+  const container = document.getElementById('quiz-container');
+  const pct = Math.round(quizScore / quizQuestions.length * 100);
+  let emoji = pct >= 80 ? '🎉' : pct >= 60 ? '💪' : '📚';
+  let msg = pct >= 80 ? 'Excellent work!' : pct >= 60 ? 'Good effort — keep reviewing!' : 'Keep studying — you\'ve got this!';
+  container.innerHTML = `
+    <div class="result-screen">
+      <div class="result-emoji">${emoji}</div>
+      <div class="result-title">${pct}%</div>
+      <div class="result-sub">${msg}</div>
+      <div class="result-stats">
+        <div class="stat-box"><div class="stat-num correct-color">${quizScore}</div><div class="stat-lbl">Correct</div></div>
+        <div class="stat-box"><div class="stat-num wrong-color">${quizQuestions.length - quizScore}</div><div class="stat-lbl">Wrong</div></div>
+        <div class="stat-box"><div class="stat-num" style="color:var(--accent3)">${quizQuestions.length}</div><div class="stat-lbl">Total</div></div>
+      </div>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="startQuiz('${quizTopic}')">Try Again</button>
+        <button class="btn btn-secondary" onclick="showView('home')">Back to Topics</button>
+      </div>
+    </div>`;
+  renderTopics();
+}
+
+// ============================================================
+// FLASHCARDS
+// ============================================================
+function loadFlashcards() {
+  const filter = document.getElementById('fc-filter').value;
+  fcCards = filter === 'all' ? [...flashcards] : flashcards.filter(f => f.topic === filter);
+  fcIndex = 0;
+  renderFlashcard();
+
+  // Populate filter options if not done
+  const sel = document.getElementById('fc-filter');
+  if (sel.options.length <= 1) {
+    topics.forEach(t => {
+      const opt = document.createElement('option');
+      opt.value = t.id;
+      opt.textContent = t.icon + ' ' + t.name;
+      sel.appendChild(opt);
+    });
+  }
+}
+
+function renderFlashcard() {
+  if (!fcCards.length) return;
+  const card = fcCards[fcIndex];
+  document.getElementById('fc-front').textContent = card.front;
+  document.getElementById('fc-back').innerHTML = card.back;
+  document.getElementById('fc-counter').textContent = `${fcIndex + 1} / ${fcCards.length}`;
+  const el = document.getElementById('flashcard');
+  el.classList.remove('flipped');
+  fcFlipped = false;
+}
+
+function flipCard() {
+  fcFlipped = !fcFlipped;
+  document.getElementById('flashcard').classList.toggle('flipped', fcFlipped);
+}
+
+function fcNav(dir) {
+  fcIndex = (fcIndex + dir + fcCards.length) % fcCards.length;
+  renderFlashcard();
+}
+
+// ============================================================
+// CHEATSHEET
+// ============================================================
+function renderCheatsheet() {
+  const el = document.getElementById('cheatsheet-content');
+  if (el.innerHTML) return;
+  el.innerHTML = cheatsheetData.map(sec => `
+    <div class="cs-section">
+      <div class="cs-header">${sec.title}</div>
+      <div class="cs-body">
+        ${sec.items.map(item => `
+          <div class="cs-item">
+            <span class="cs-key">${item.key}</span>
+            <span class="cs-val">${item.val}</span>
+          </div>`).join('')}
+      </div>
+    </div>`).join('');
+}
+
+// ============================================================
+// UTILS
+// ============================================================
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// ============================================================
+// INIT
+// ============================================================
+renderTopics();
+loadFlashcards();
+</script>
+</body>
+</html>
