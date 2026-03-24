@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QA Automation Interview Reviewer</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --card: #16161f;
+    --border: #2a2a3a;
+    --accent: #00e5ff;
+    --accent2: #ff4d6d;
+    --accent3: #a259ff;
+    --green: #00ff9d;
+    --text: #e8e8f0;
+    --muted: #7070a0;
+    --yellow: #ffd166;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 40px 20px 80px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  header {
+    text-align: center;
+    margin-bottom: 50px;
+    animation: fadeDown 0.7s ease both;
+  }
+
+  .badge {
+    display: inline-block;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 6px 16px;
+    border-radius: 2px;
+    margin-bottom: 20px;
+    animation: pulse 3s ease infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(0,229,255,0.3); }
+    50% { box-shadow: 0 0 0 8px rgba(0,229,255,0); }
+  }
+
+  h1 {
+    font-size: clamp(28px, 5vw, 52px);
+    font-weight: 800;
+    line-height: 1.1;
+    background: linear-gradient(135deg, var(--accent), var(--accent3), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 12px;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 15px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* Progress bar */
+  .progress-bar-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    height: 6px;
+    margin: 30px 0 10px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+    width: 0%;
+    transition: width 0.5s ease;
+    border-radius: 4px;
+  }
+
+  .progress-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-align: right;
+  }
+
+  /* Navigation tabs */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 36px;
+    animation: fadeUp 0.6s ease 0.2s both;
+  }
+
+  .tab {
+    padding: 8px 18px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    border-radius: 3px;
+    cursor: pointer;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+  }
+
+  .tab:hover { border-color: var(--accent); color: var(--accent); }
+  .tab.active {
+    background: var(--accent);
+    color: var(--bg);
+    border-color: var(--accent);
+    font-weight: 700;
+  }
+
+  /* Section */
+  .section { display: none; animation: fadeUp 0.4s ease both; }
+  .section.visible { display: block; }
+
+  .section-title {
+    font-size: 13px;
+    font-family: 'Space Mono', monospace;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--border), transparent);
+  }
+
+  /* Q&A Cards */
+  .qa-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-bottom: 12px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .qa-card:hover { border-color: var(--accent3); }
+  .qa-card.answered { border-left: 3px solid var(--green); }
+
+  .qa-question {
+    padding: 16px 20px;
+    cursor: pointer;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    user-select: none;
+  }
+
+  .q-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--accent3);
+    min-width: 28px;
+    padding-top: 2px;
+  }
+
+  .q-text {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.5;
+    flex: 1;
+  }
+
+  .q-toggle {
+    color: var(--muted);
+    font-size: 18px;
+    line-height: 1;
+    transition: transform 0.3s;
+  }
+
+  .qa-card.open .q-toggle { transform: rotate(45deg); color: var(--accent); }
+
+  .qa-answer {
+    display: none;
+    padding: 0 20px 20px 62px;
+    border-top: 1px solid var(--border);
+    margin-top: 0;
+  }
+
+  .qa-card.open .qa-answer { display: block; }
+
+  .answer-inner {
+    padding-top: 16px;
+    font-size: 14px;
+    line-height: 1.8;
+    color: #c0c0d8;
+    font-family: 'Syne', sans-serif;
+  }
+
+  .answer-inner code {
+    font-family: 'Space Mono', monospace;
+    background: rgba(0,229,255,0.08);
+    color: var(--accent);
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 12px;
+  }
+
+  .answer-inner strong { color: var(--yellow); }
+  .answer-inner em { color: var(--accent2); font-style: normal; font-weight: 600; }
+
+  .tip-box {
+    background: rgba(0,229,255,0.05);
+    border-left: 3px solid var(--accent);
+    padding: 10px 14px;
+    margin-top: 12px;
+    border-radius: 0 4px 4px 0;
+    font-size: 13px;
+  }
+
+  .tip-box .tip-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  /* Mark as reviewed button */
+  .mark-btn {
+    margin-top: 14px;
+    padding: 7px 16px;
+    background: transparent;
+    border: 1px solid var(--green);
+    color: var(--green);
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    cursor: pointer;
+    border-radius: 3px;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+  }
+
+  .mark-btn:hover { background: var(--green); color: var(--bg); }
+  .mark-btn.done { background: var(--green); color: var(--bg); }
+
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Score card */
+  .score-strip {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 36px;
+  }
+
+  .score-chip {
+    flex: 1;
+    min-width: 120px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+    text-align: center;
+  }
+
+  .score-chip .num {
+    font-size: 28px;
+    font-weight: 800;
+    font-family: 'Space Mono', monospace;
+    color: var(--accent);
+  }
+
+  .score-chip .label {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-family: 'Space Mono', monospace;
+    margin-top: 4px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="badge">● Interview Prep</div>
+    <h1>QA Automation<br>Interview Reviewer</h1>
+    <p class="subtitle">// Selenium · APIs · Postman · Git · TestNG</p>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progressFill"></div>
+    </div>
+    <div class="progress-label" id="progressLabel">0 / 45 reviewed</div>
+  </header>
+
+  <div class="score-strip">
+    <div class="score-chip"><div class="num" id="scoreSelenium">0</div><div class="label">Selenium</div></div>
+    <div class="score-chip"><div class="num" id="scoreAPIs">0</div><div class="label">APIs</div></div>
+    <div class="score-chip"><div class="num" id="scorePostman">0</div><div class="label">Postman</div></div>
+    <div class="score-chip"><div class="num" id="scoreGit">0</div><div class="label">Git</div></div>
+    <div class="score-chip"><div class="num" id="scoreTestNG">0</div><div class="label">TestNG</div></div>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <div class="tab active" onclick="showSection('selenium',this)">Selenium WebDriver</div>
+    <div class="tab" onclick="showSection('apis',this)">APIs</div>
+    <div class="tab" onclick="showSection('postman',this)">Postman</div>
+    <div class="tab" onclick="showSection('git',this)">Git</div>
+    <div class="tab" onclick="showSection('testng',this)">TestNG</div>
+  </div>
+
+  <!-- SELENIUM -->
+  <div class="section visible" id="section-selenium">
+    <div class="section-title">Selenium WebDriver</div>
+
+    <div class="qa-card" id="s1">
+      <div class="qa-question" onclick="toggle('s1')">
+        <span class="q-num">Q01</span>
+        <span class="q-text">What are different types of locators in Selenium?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          Selenium supports <strong>8 types of locators</strong> to find web elements:<br><br>
+          • <em>ID</em> — fastest; uses the element's unique <code>id</code> attribute<br>
+          • <em>Name</em> — targets the <code>name</code> attribute (common in forms)<br>
+          • <em>ClassName</em> — matches elements by CSS class<br>
+          • <em>TagName</em> — selects all elements of a given HTML tag<br>
+          • <em>LinkText</em> — exact visible text of an anchor tag<br>
+          • <em>PartialLinkText</em> — partial match of anchor text<br>
+          • <em>CSS Selector</em> — powerful, faster than XPath in most browsers<br>
+          • <em>XPath</em> — most flexible; can traverse DOM in any direction<br><br>
+          <strong>Priority order (speed):</strong> ID → Name → CSS Selector → XPath
+          <div class="tip-box"><div class="tip-label">💡 Pro Tip</div>Always prefer ID and CSS selectors for performance. Use XPath only when necessary (dynamic IDs, complex traversals).</div>
+        </div>
+        <button class="mark-btn" onclick="markDone('s1','selenium',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+
+    <div class="qa-card" id="s2">
+      <div class="qa-question" onclick="toggle('s2')">
+        <span class="q-num">Q02</span>
+        <span class="q-text">When do you use XPath over CSS locators?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          Use <em>XPath</em> when:<br>
+          • You need to traverse <strong>upward</strong> in the DOM (parent, ancestor axes) — CSS can't do this<br>
+          • Elements have no unique attributes and you need <strong>text-based matching</strong>: <code>contains(text(),'Login')</code><br>
+          • You need to navigate <strong>sibling or following</strong> elements<br>
+          • Dynamic elements require <strong>partial attribute matching</strong>: <code>contains(@id,'btn')</code><br><br>
+          Use <em>CSS Selector</em> when:<br>
+          • Speed matters — CSS is faster in Chrome/Firefox<br>
+          • Simple attribute/class/id selection is sufficient<br>
+          • Code readability is a priority
+        </div>
+        <button class="mark-btn" onclick="markDone('s2','selenium',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+
+    <div class="qa-card" id="s3">
+      <div class="qa-question" onclick="toggle('s3')">
+        <span class="q-num">Q03</span>
+        <span class="q-text">How to get a specific value from a dropdown and reuse it in verifications?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          Use Selenium's <code>Select</code> class:<br><br>
+          <code>Select dropdown = new Select(driver.findElement(By.id("myDropdown")));</code><br>
+          <code>String selectedValue = dropdown.getFirstSelectedOption().getText();</code><br><br>
+          Then reuse <code>selectedValue</code> in your assertions:<br>
+          <code>Assert.assertEquals(selectedValue, "Expected Option");</code><br><br>
+          <strong>Other useful Select methods:</strong><br>
+          • <code>selectByVisibleText("Option")</code><br>
+          • <code>selectByValue("val")</code><br>
+          • <code>selectByIndex(2)</code><br>
+          • <code>getOptions()</code> — returns all options as a List
+        </div>
+        <button class="mark-btn" onclick="markDone('s3','selenium',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+
+    <div class="qa-card" id="s4">
+      <div class="qa-question" onclick="toggle('s4')">
+        <span class="q-num">Q04</span>
+        <span class="q-text">When do we use JavaScript Executors?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          <code>JavascriptExecutor</code> is used when standard WebDriver commands fail or are insufficient:<br><br>
+          • <strong>Clicking hidden/overlapping elements:</strong> <code>js.executeScript("arguments[0].click();", element);</code><br>
+          • <strong>Scrolling:</strong> <code>js.executeScript("window.scrollBy(0,500)");</code><br>
+          • <strong>Setting input values:</strong> <code>js.executeScript("arguments[0].value='text';", element);</code><br>
+          • <strong>Highlight elements</strong> for debugging<br>
+          • <strong>Get page title/URL</strong> via JS<br>
+          • <strong>Handle shadow DOM</strong> elements
+          <div class="tip-box"><div class="tip-label">⚠️ Caution</div>Overusing JS executor can hide real application issues. Use it as a last resort.</div>
+        </div>
+        <button class="mark-btn" onclick="markDone('s4','selenium',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+
+    <div class="qa-card" id="s5">
+      <div class="qa-question" onclick="toggle('s5')">
+        <span class="q-num">Q05</span>
+        <span class="q-text">Is it possible to validate Captcha using Selenium? If yes, how?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          <strong>Directly — No.</strong> Captcha is designed to resist automation. However, there are workarounds:<br><br>
+          • <em>Disable Captcha in test environments</em> — best practice; ask developers to turn it off for QA<br>
+          • <em>Use test API keys</em> — services like reCAPTCHA provide always-pass test keys<br>
+          • <em>Third-party Captcha solvers</em> — 2Captcha, Anti-Captcha (paid services, not recommended for CI)<br>
+          • <em>Cookie injection / session bypass</em> — pre-authenticate and skip the Captcha page
+          <div class="tip-box"><div class="tip-label">💡 Best Answer in Interview</div>"We coordinate with developers to disable Captcha in test environments using a feature flag."</div>
+        </div>
+        <button class="mark-btn" onclick="markDone('s5','selenium',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+
+    <div class="qa-card" id="s6">
+      <div class="qa-question" onclick="toggle('s6')">
+        <span class="q-num">Q06</span>
+        <span class="q-text">What should be the ideal way to store data using Selenium WebDriver only?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          Since WebDriver doesn't have a built-in data store, the ideal approaches are:<br><br>
+          • <em>Java variables / data structures</em> — Store extracted values in <code>String</code>, <code>List</code>, <code>Map</code> within test methods<br>
+          • <em>TestNG DataProvider</em> — Feed test data from external sources (Excel, JSON, CSV)<br>
+          • <em>Properties files / config files</em> — Store environment URLs, credentials<br>
+          • <em>Page Object Model (POM)</em> — Encapsulate element locators and actions<br>
+          • <em>ThreadLocal</em> — Store WebDriver instances for parallel test execution
+        </div>
+        <button class="mark-btn" onclick="markDone('s6','selenium',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+
+    <div class="qa-card" id="s7">
+      <div class="qa-question" onclick="toggle('s7')">
+        <span class="q-num">Q07</span>
+        <span class="q-text">Is it possible to use XPath like parent/child/node? Provide an example.</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          <strong>Yes!</strong> XPath supports powerful axis traversals:<br><br>
+          • <em>Child:</em> <code>//div[@id='parent']/child::span</code><br>
+          • <em>Parent:</em> <code>//span[@class='price']/parent::div</code><br>
+          • <em>Ancestor:</em> <code>//input[@name='qty']/ancestor::form</code><br>
+          • <em>Following-sibling:</em> <code>//label[text()='Name']/following-sibling::input</code><br>
+          • <em>Preceding-sibling:</em> <code>//td[text()='Total']/preceding-sibling::td</code><br>
+          • <em>Descendant:</em> <code>//div[@class='cart']//descendant::button</code><br><br>
+          <strong>Practical example:</strong> Getting the price next to a specific product label:<br>
+          <code>//span[text()='iPhone']/parent::div//span[@class='price']</code>
+        </div>
+        <button class="mark-btn" onclick="markDone('s7','selenium',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+
+    <div class="qa-card" id="s8">
+      <div class="qa-question" onclick="toggle('s8')">
+        <span class="q-num">Q08</span>
+        <span class="q-text">What happens if you receive browser notifications during test automation execution?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          Browser notifications pop up and can <strong>block element interactions</strong>, causing test failures.<br><br>
+          <strong>Solution — disable notifications via ChromeOptions:</strong><br>
+          <code>ChromeOptions options = new ChromeOptions();</code><br>
+          <code>options.addArguments("--disable-notifications");</code><br>
+          <code>WebDriver driver = new ChromeDriver(options);</code><br><br>
+          <strong>Alternative — use prefs:</strong><br>
+          <code>Map&lt;String,Object&gt; prefs = new HashMap&lt;&gt;();</code><br>
+          <code>prefs.put("profile.default_content_setting_values.notifications", 2);</code><br>
+          <code>options.setExperimentalOption("prefs", prefs);</code>
+        </div>
+        <button class="mark-btn" onclick="markDone('s8','selenium',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+
+    <div class="qa-card" id="s9">
+      <div class="qa-question" onclick="toggle('s9')">
+        <span class="q-num">Q09</span>
+        <span class="q-text">Why does Stale Element Exception occur, and how to handle it?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          <strong>StaleElementReferenceException</strong> occurs when a WebElement reference becomes <em>outdated</em> — typically because the DOM was refreshed, or an AJAX call re-rendered the element after it was found.<br><br>
+          <strong>Handling strategies:</strong><br>
+          1. <em>Re-find the element</em> — locate it again just before interacting<br>
+          2. <em>Try-catch with retry logic:</em><br>
+          <code>for(int i=0; i&lt;3; i++) { try { element.click(); break; } catch(StaleElementReferenceException e) { element = driver.findElement(locator); } }</code><br>
+          3. <em>Use ExpectedConditions:</em> <code>wait.until(ExpectedConditions.refreshed(ExpectedConditions.elementToBeClickable(locator)));</code>
+        </div>
+        <button class="mark-btn" onclick="markDone('s9','selenium',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+
+    <div class="qa-card" id="s10">
+      <div class="qa-question" onclick="toggle('s10')">
+        <span class="q-num">Q10</span>
+        <span class="q-text">What is Invalid Certificate Exception?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          This exception occurs when a browser encounters an <strong>untrusted, expired, or self-signed SSL certificate</strong> — common in staging/test environments.<br><br>
+          <strong>Fix using ChromeOptions:</strong><br>
+          <code>ChromeOptions options = new ChromeOptions();</code><br>
+          <code>options.setAcceptInsecureCerts(true);</code><br><br>
+          <strong>For Firefox:</strong><br>
+          <code>FirefoxOptions fOptions = new FirefoxOptions();</code><br>
+          <code>fOptions.setAcceptInsecureCerts(true);</code>
+          <div class="tip-box"><div class="tip-label">💡 Note</div>Only use this in test environments. Never bypass SSL validation in production testing.</div>
+        </div>
+        <button class="mark-btn" onclick="markDone('s10','selenium',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- APIS -->
+  <div class="section" id="section-apis">
+    <div class="section-title">APIs</div>
+
+    <div class="qa-card" id="a1">
+      <div class="qa-question" onclick="toggle('a1')">
+        <span class="q-num">Q01</span>
+        <span class="q-text">What are the components of an HTTP request?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          An HTTP request has <strong>4 main components:</strong><br><br>
+          • <em>Request Line</em> — Method (GET/POST/PUT/DELETE) + URL + HTTP version<br>
+          • <em>Headers</em> — Metadata: <code>Content-Type</code>, <code>Authorization</code>, <code>Accept</code>, etc.<br>
+          • <em>Body</em> — Payload (JSON/XML/Form data) — used in POST, PUT, PATCH<br>
+          • <em>Query Parameters</em> — URL-appended key-value pairs: <code>?page=1&limit=10</code>
+        </div>
+        <button class="mark-btn" onclick="markDone('a1','apis',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+
+    <div class="qa-card" id="a2">
+      <div class="qa-question" onclick="toggle('a2')">
+        <span class="q-num">Q02</span>
+        <span class="q-text">What is the difference between API and unit testing?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          <strong>Unit Testing:</strong> Tests <em>individual functions/methods</em> in isolation. Done by developers. No external dependencies. Fast.<br><br>
+          <strong>API Testing:</strong> Tests <em>endpoints and their integration</em> — request/response cycles, status codes, data validation, security, and performance. Done at the service layer (between UI and DB).<br><br>
+          Key difference: Unit tests are <em>white-box</em> (code-level), API tests are <em>black-box</em> (behavior/contract-level).
+        </div>
+        <button class="mark-btn" onclick="markDone('a2','apis',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+
+    <div class="qa-card" id="a3">
+      <div class="qa-question" onclick="toggle('a3')">
+        <span class="q-num">Q03</span>
+        <span class="q-text">What is an HTTP response?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          An HTTP response is the server's reply to a client request. It contains:<br><br>
+          • <em>Status Line</em> — HTTP version + <strong>Status Code</strong> + reason phrase (e.g., <code>200 OK</code>, <code>404 Not Found</code>)<br>
+          • <em>Response Headers</em> — <code>Content-Type</code>, <code>Cache-Control</code>, <code>Set-Cookie</code>, etc.<br>
+          • <em>Response Body</em> — The actual data (JSON, XML, HTML)<br><br>
+          <strong>Common status codes:</strong> 200 (OK), 201 (Created), 400 (Bad Request), 401 (Unauthorized), 403 (Forbidden), 404 (Not Found), 500 (Server Error)
+        </div>
+        <button class="mark-btn" onclick="markDone('a3','apis',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+
+    <div class="qa-card" id="a4">
+      <div class="qa-question" onclick="toggle('a4')">
+        <span class="q-num">Q04</span>
+        <span class="q-text">How can we add validation points in Postman?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          In Postman, validations are added in the <strong>Tests tab</strong> using JavaScript:<br><br>
+          <code>pm.test("Status is 200", () => pm.response.to.have.status(200));</code><br>
+          <code>pm.test("Body has token", () => pm.expect(pm.response.json().token).to.exist);</code><br>
+          <code>pm.test("Response time OK", () => pm.expect(pm.response.responseTime).to.be.below(500));</code><br><br>
+          You can validate: status code, response body values, headers, response time, and schema structure.
+        </div>
+        <button class="mark-btn" onclick="markDone('a4','apis',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+
+    <div class="qa-card" id="a5">
+      <div class="qa-question" onclick="toggle('a5')">
+        <span class="q-num">Q05</span>
+        <span class="q-text">What do you understand by server-side validation?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          Server-side validation is data verification performed on the <strong>backend/server</strong> after a request is received.<br><br>
+          It protects against: malicious input, bypassed client-side validation, and data integrity issues.<br><br>
+          As a QA, you test it by: sending <em>invalid requests directly via Postman/API tools</em> (bypassing the UI), and verifying the server returns appropriate <strong>error status codes</strong> (400, 422) with meaningful error messages.
+          <div class="tip-box"><div class="tip-label">💡 Key Point</div>Client-side validation is for UX; server-side validation is for security. Always test both independently.</div>
+        </div>
+        <button class="mark-btn" onclick="markDone('a5','apis',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+
+    <div class="qa-card" id="a6">
+      <div class="qa-question" onclick="toggle('a6')">
+        <span class="q-num">Q06</span>
+        <span class="q-text">What is 3-tier architecture?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          3-tier architecture divides an application into three layers:<br><br>
+          • <em>Presentation Tier (UI)</em> — What the user sees; browser or mobile app<br>
+          • <em>Logic Tier (Application/API)</em> — Business rules, data processing; the backend server/API layer<br>
+          • <em>Data Tier (Database)</em> — Persistent storage; SQL/NoSQL database<br><br>
+          <strong>Why it matters for QA:</strong> API testing operates at the <em>Logic Tier</em>, allowing you to test independently of the UI and directly against business rules.
+        </div>
+        <button class="mark-btn" onclick="markDone('a6','apis',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+
+    <div class="qa-card" id="a7">
+      <div class="qa-question" onclick="toggle('a7')">
+        <span class="q-num">Q07</span>
+        <span class="q-text">What is the difference between web services and APIs?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          <strong>All web services are APIs, but not all APIs are web services.</strong><br><br>
+          • <em>Web Services</em> — Always communicate over a network (HTTP/HTTPS). Examples: SOAP, REST, XML-RPC. Require a network.<br>
+          • <em>APIs</em> — Broader concept. Can be local (OS APIs, library APIs) or network-based. Define how software components interact regardless of transport.<br><br>
+          In practice: when people say "API testing," they usually mean REST APIs over HTTP.
+        </div>
+        <button class="mark-btn" onclick="markDone('a7','apis',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+
+    <div class="qa-card" id="a8">
+      <div class="qa-question" onclick="toggle('a8')">
+        <span class="q-num">Q08</span>
+        <span class="q-text">What is REST, SOAP, and GraphQL in APIs?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          <strong>REST (Representational State Transfer):</strong> Lightweight, stateless, uses standard HTTP methods (GET/POST/PUT/DELETE), returns JSON/XML. Most common today.<br><br>
+          <strong>SOAP (Simple Object Access Protocol):</strong> Strict protocol, XML-only, has WSDL contract, built-in error handling. Used in enterprise/banking systems.<br><br>
+          <strong>GraphQL:</strong> Query language for APIs. Client specifies exactly what data it needs. Reduces over-fetching/under-fetching. Single endpoint. Developed by Meta.
+        </div>
+        <button class="mark-btn" onclick="markDone('a8','apis',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+
+    <div class="qa-card" id="a9">
+      <div class="qa-question" onclick="toggle('a9')">
+        <span class="q-num">Q09</span>
+        <span class="q-text">What do you test in standalone APIs?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          For standalone APIs, test:<br>
+          • <em>Functional</em> — Correct response for valid inputs<br>
+          • <em>Negative</em> — Proper errors for invalid/missing inputs<br>
+          • <em>Status codes</em> — 200, 201, 400, 401, 404, 500<br>
+          • <em>Response schema</em> — Correct fields, data types<br>
+          • <em>Response time</em> — Performance SLA compliance<br>
+          • <em>Authorization</em> — Authenticated vs unauthenticated access<br>
+          • <em>CRUD operations</em> — Create, Read, Update, Delete workflows
+        </div>
+        <button class="mark-btn" onclick="markDone('a9','apis',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+
+    <div class="qa-card" id="a10">
+      <div class="qa-question" onclick="toggle('a10')">
+        <span class="q-num">Q10</span>
+        <span class="q-text">What do you test in 3rd-party integrated APIs?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          For 3rd-party integrations, additionally test:<br>
+          • <em>Contract testing</em> — Does the response match the expected schema?<br>
+          • <em>Timeout/retry behavior</em> — What happens if 3rd party is slow/down?<br>
+          • <em>Mocking/stubbing</em> — Use WireMock or MockServer to simulate 3rd-party<br>
+          • <em>Error handling</em> — Does your system handle 3rd-party errors gracefully?<br>
+          • <em>Auth handshakes</em> — OAuth tokens, API keys, webhooks<br>
+          • <em>Data mapping</em> — Are fields correctly mapped between systems?
+        </div>
+        <button class="mark-btn" onclick="markDone('a10','apis',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- POSTMAN -->
+  <div class="section" id="section-postman">
+    <div class="section-title">Postman</div>
+
+    <div class="qa-card" id="p1">
+      <div class="qa-question" onclick="toggle('p1')">
+        <span class="q-num">Q01</span>
+        <span class="q-text">When to use collections, environments, and global variables?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          • <em>Collections</em> — Group related API requests for an entire module/feature. Useful for running all requests together via Collection Runner.<br>
+          • <em>Environment variables</em> — Store values specific to an environment (dev, staging, prod) like base URLs and credentials. Switch environments without changing requests.<br>
+          • <em>Global variables</em> — Available across ALL collections and environments. Use for shared constants like API versions or auth tokens used everywhere.
+        </div>
+        <button class="mark-btn" onclick="markDone('p1','postman',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+
+    <div class="qa-card" id="p2">
+      <div class="qa-question" onclick="toggle('p2')">
+        <span class="q-num">Q02</span>
+        <span class="q-text">How to execute a collection end-to-end?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          <strong>In Postman GUI:</strong> Click the collection → <em>Run</em> → Collection Runner opens. Select environment, set iterations, upload data file (CSV/JSON), click <em>Run Collection</em>.<br><br>
+          <strong>Via CLI (Newman):</strong><br>
+          <code>newman run collection.json -e environment.json --reporters cli,html</code><br><br>
+          Use <code>pm.environment.set("token", value)</code> in Tests to chain requests — pass auth tokens from login request to subsequent requests.
+        </div>
+        <button class="mark-btn" onclick="markDone('p2','postman',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+
+    <div class="qa-card" id="p3">
+      <div class="qa-question" onclick="toggle('p3')">
+        <span class="q-num">Q03</span>
+        <span class="q-text">How to validate that an API response has the correct status code?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          In the <strong>Tests tab</strong>:<br>
+          <code>pm.test("Status code is 200", function() {</code><br>
+          <code>&nbsp;&nbsp;pm.response.to.have.status(200);</code><br>
+          <code>});</code><br><br>
+          Or using shorthand:<br>
+          <code>pm.expect(pm.response.code).to.equal(200);</code><br><br>
+          You can also check for multiple valid codes:<br>
+          <code>pm.expect([200,201]).to.include(pm.response.code);</code>
+        </div>
+        <button class="mark-btn" onclick="markDone('p3','postman',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+
+    <div class="qa-card" id="p4">
+      <div class="qa-question" onclick="toggle('p4')">
+        <span class="q-num">Q04</span>
+        <span class="q-text">What happens when an API response returns Form Data instead of JSON, and how to validate it?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          When response is <strong>Form Data (x-www-form-urlencoded)</strong>, <code>pm.response.json()</code> will throw an error.<br><br>
+          <strong>Instead, use:</strong><br>
+          <code>const responseText = pm.response.text();</code><br>
+          Then parse manually: <code>const params = new URLSearchParams(responseText);</code><br>
+          <code>pm.expect(params.get('key')).to.equal('expectedValue');</code><br><br>
+          Always check the <strong>Content-Type header</strong> in the response to know what format to expect before parsing.
+        </div>
+        <button class="mark-btn" onclick="markDone('p4','postman',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+
+    <div class="qa-card" id="p5">
+      <div class="qa-question" onclick="toggle('p5')">
+        <span class="q-num">Q05</span>
+        <span class="q-text">How to set up Basic Auth in Postman?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          Go to the request → <strong>Authorization tab</strong> → Select <em>Basic Auth</em> → Enter <code>Username</code> and <code>Password</code>.<br><br>
+          Postman automatically encodes them as Base64 and adds the header:<br>
+          <code>Authorization: Basic &lt;base64(username:password)&gt;</code><br><br>
+          <strong>Best practice:</strong> Store credentials in environment variables:<br>
+          Username: <code>{{basic_user}}</code>, Password: <code>{{basic_pass}}</code>
+        </div>
+        <button class="mark-btn" onclick="markDone('p5','postman',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+
+    <div class="qa-card" id="p6">
+      <div class="qa-question" onclick="toggle('p6')">
+        <span class="q-num">Q06</span>
+        <span class="q-text">Where do you store environment credentials?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          Store credentials in <strong>Postman Environment variables</strong> (not hardcoded in requests):<br><br>
+          • Create an Environment (e.g., "Staging")<br>
+          • Add variables: <code>base_url</code>, <code>api_key</code>, <code>username</code>, <code>password</code><br>
+          • Mark sensitive ones as <em>Secret type</em> — they'll be masked in the UI<br><br>
+          <strong>For CI/CD:</strong> Pass via Newman CLI flags or environment variable injection. Never commit credential files to Git.
+        </div>
+        <button class="mark-btn" onclick="markDone('p6','postman',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+
+    <div class="qa-card" id="p7">
+      <div class="qa-question" onclick="toggle('p7')">
+        <span class="q-num">Q07</span>
+        <span class="q-text">How to save a demo response for an API request?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          After sending a request, click <strong>Save Response</strong> → <em>Save as example</em>.<br><br>
+          The saved example appears under the request as a sample. It's used for:<br>
+          • <em>Mock servers</em> — Postman can serve mock responses based on saved examples<br>
+          • <em>Documentation</em> — Shows expected response format to API consumers<br>
+          • <em>Offline development</em> — Frontend devs can build against mocks before backend is ready
+        </div>
+        <button class="mark-btn" onclick="markDone('p7','postman',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+
+    <div class="qa-card" id="p8">
+      <div class="qa-question" onclick="toggle('p8')">
+        <span class="q-num">Q08</span>
+        <span class="q-text">How will you validate an API request if VPN is required for it to work?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          • <strong>Connect to VPN first</strong>, then open Postman and send the request<br>
+          • Verify that <code>{{base_url}}</code> points to the internal/private network URL<br>
+          • For <em>CI/CD pipelines</em>: configure VPN client (OpenVPN, Cisco AnyConnect) to auto-connect before running Newman<br>
+          • Use <strong>Postman's proxy settings</strong> if traffic needs to route through a corporate proxy<br>
+          • Document VPN setup as a prerequisite in test runbooks
+        </div>
+        <button class="mark-btn" onclick="markDone('p8','postman',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+
+    <div class="qa-card" id="p9">
+      <div class="qa-question" onclick="toggle('p9')">
+        <span class="q-num">Q09</span>
+        <span class="q-text">How do you filter results in an API request using Postman?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          <strong>At the request level:</strong> Use <em>Query Parameters</em> — <code>?status=active&page=2&limit=10</code><br><br>
+          <strong>At the response level in Tests:</strong><br>
+          <code>const data = pm.response.json();</code><br>
+          <code>const filtered = data.filter(item => item.status === "active");</code><br>
+          <code>pm.expect(filtered.length).to.be.above(0);</code><br><br>
+          You can also use <strong>Postman Visualizer</strong> to display filtered/tabulated results.
+        </div>
+        <button class="mark-btn" onclick="markDone('p9','postman',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+
+    <div class="qa-card" id="p10">
+      <div class="qa-question" onclick="toggle('p10')">
+        <span class="q-num">Q10</span>
+        <span class="q-text">How to set up custom headers in Postman?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          Go to the request → <strong>Headers tab</strong> → Add key-value pairs:<br>
+          <code>Content-Type: application/json</code><br>
+          <code>Authorization: Bearer {{token}}</code><br>
+          <code>x-api-key: {{api_key}}</code><br><br>
+          <strong>Collection-level headers</strong> (apply to all requests): Edit Collection → <em>Variables/Pre-request Scripts</em> or use <em>Collection Authorization</em> tab.<br><br>
+          <strong>Pre-request Script example:</strong><br>
+          <code>pm.request.headers.add({key: 'X-Timestamp', value: Date.now()});</code>
+        </div>
+        <button class="mark-btn" onclick="markDone('p10','postman',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GIT -->
+  <div class="section" id="section-git">
+    <div class="section-title">Git</div>
+
+    <div class="qa-card" id="g1">
+      <div class="qa-question" onclick="toggle('g1')">
+        <span class="q-num">Q01</span>
+        <span class="q-text">What are the different stages in committing code to GitHub?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          <strong>4 stages:</strong><br>
+          1. <em>Working Directory</em> — Where you make changes to files<br>
+          2. <em>Staging Area (Index)</em> — <code>git add .</code> — Prepares changes for commit<br>
+          3. <em>Local Repository</em> — <code>git commit -m "message"</code> — Saves snapshot locally<br>
+          4. <em>Remote Repository</em> — <code>git push origin branch</code> — Uploads to GitHub<br><br>
+          Full flow: <code>git add → git commit → git push</code>
+        </div>
+        <button class="mark-btn" onclick="markDone('g1','git',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+
+    <div class="qa-card" id="g2">
+      <div class="qa-question" onclick="toggle('g2')">
+        <span class="q-num">Q02</span>
+        <span class="q-text">Is it possible to revert changes in a remote repository? If yes, how?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          <strong>Yes.</strong> Two safe approaches:<br><br>
+          <em>git revert (RECOMMENDED — safe for shared repos):</em><br>
+          <code>git revert &lt;commit-hash&gt;</code> — Creates a new commit that undoes changes. History is preserved.<br>
+          <code>git push origin main</code><br><br>
+          <em>git reset (DANGEROUS — rewrites history):</em><br>
+          <code>git reset --hard &lt;commit-hash&gt;</code><br>
+          <code>git push --force origin main</code> ← Only use on feature branches, never on main/shared branches.
+        </div>
+        <button class="mark-btn" onclick="markDone('g2','git',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+
+    <div class="qa-card" id="g3">
+      <div class="qa-question" onclick="toggle('g3')">
+        <span class="q-num">Q03</span>
+        <span class="q-text">When you commit your code, how do you validate that everyone has the updated code?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          • <strong>Push to remote branch</strong> on GitHub — everyone can pull from it<br>
+          • <strong>Pull Request (PR)</strong> — Code review process ensures visibility<br>
+          • <strong>CI/CD pipeline triggers</strong> — Build runs automatically on push; team sees results<br>
+          • Team members run <code>git pull origin main</code> to get latest code<br>
+          • <code>git log --oneline</code> — Verify commit history is in sync<br>
+          • <code>git status</code> + <code>git fetch</code> to check ahead/behind status
+        </div>
+        <button class="mark-btn" onclick="markDone('g3','git',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+
+    <div class="qa-card" id="g4">
+      <div class="qa-question" onclick="toggle('g4')">
+        <span class="q-num">Q04</span>
+        <span class="q-text">How to merge stashed changes in a local repository?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          <strong>Git Stash workflow:</strong><br><br>
+          <code>git stash</code> — Save current uncommitted changes temporarily<br>
+          <code>git stash list</code> — View all stashed entries<br>
+          <code>git stash pop</code> — Reapply the most recent stash AND remove it from stash list<br>
+          <code>git stash apply stash@{0}</code> — Apply a specific stash WITHOUT removing it<br>
+          <code>git stash drop stash@{0}</code> — Delete a specific stash<br><br>
+          <strong>Use case:</strong> Switch branches mid-work without committing incomplete code.
+        </div>
+        <button class="mark-btn" onclick="markDone('g4','git',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+
+    <div class="qa-card" id="g5">
+      <div class="qa-question" onclick="toggle('g5')">
+        <span class="q-num">Q05</span>
+        <span class="q-text">Why do we need a .gitignore file? How do you add files to it?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          <code>.gitignore</code> tells Git which files/folders to <strong>NOT track or commit</strong>.<br><br>
+          <strong>Why:</strong> Prevents committing sensitive data (credentials, .env files), build artifacts (target/, node_modules/), IDE settings (.idea/, .vscode/), and OS files (.DS_Store).<br><br>
+          <strong>How to add:</strong> Open/create <code>.gitignore</code> in root directory and add patterns:<br>
+          <code>target/</code><br>
+          <code>*.class</code><br>
+          <code>.env</code><br>
+          <code>test-output/</code><br><br>
+          Use <strong>gitignore.io</strong> to generate templates for Java/Maven/TestNG projects.
+        </div>
+        <button class="mark-btn" onclick="markDone('g5','git',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TESTNG -->
+  <div class="section" id="section-testng">
+    <div class="section-title">TestNG</div>
+
+    <div class="qa-card" id="t1">
+      <div class="qa-question" onclick="toggle('t1')">
+        <span class="q-num">Q01</span>
+        <span class="q-text">What is the execution format of tests in TestNG?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          TestNG execution order (default):<br><br>
+          <code>@BeforeSuite → @BeforeTest → @BeforeClass → @BeforeMethod → @Test → @AfterMethod → @AfterClass → @AfterTest → @AfterSuite</code><br><br>
+          • <em>Suite</em> — Top level; entire test run<br>
+          • <em>Test</em> — A <code>&lt;test&gt;</code> tag in testng.xml<br>
+          • <em>Class</em> — A Java test class<br>
+          • <em>Method</em> — An individual <code>@Test</code> method<br><br>
+          Within the same class, <code>@Test</code> methods run alphabetically unless <code>priority</code> is set.
+        </div>
+        <button class="mark-btn" onclick="markDone('t1','testng',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+
+    <div class="qa-card" id="t2">
+      <div class="qa-question" onclick="toggle('t2')">
+        <span class="q-num">Q02</span>
+        <span class="q-text">Can priority be negative for methods? If yes, what is the execution flow as per priority?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          <strong>Yes!</strong> TestNG priority accepts any integer — including negative numbers.<br><br>
+          <strong>Execution order:</strong> Lower number = runs first.<br>
+          <code>@Test(priority = -2)</code> runs before <code>@Test(priority = -1)</code>, which runs before <code>@Test(priority = 0)</code>, then <code>@Test(priority = 1)</code>, etc.<br><br>
+          <strong>Default priority is 0.</strong> Methods with the same priority run in alphabetical order. Negative priorities are useful when you need certain tests to run before the default-priority ones.
+        </div>
+        <button class="mark-btn" onclick="markDone('t2','testng',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+
+    <div class="qa-card" id="t3">
+      <div class="qa-question" onclick="toggle('t3')">
+        <span class="q-num">Q03</span>
+        <span class="q-text">What is the difference between dependsOnMethods and dependsOnGroups?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          <em>dependsOnMethods</em> — Depends on a <strong>specific method</strong> by name:<br>
+          <code>@Test(dependsOnMethods = {"loginTest"})</code><br>
+          If <code>loginTest</code> fails, the dependent test is <em>skipped</em>.<br><br>
+          <em>dependsOnGroups</em> — Depends on <strong>all tests in a group</strong>:<br>
+          <code>@Test(dependsOnGroups = {"smoke"})</code><br>
+          Runs only after all tests in the "smoke" group pass.<br><br>
+          <strong>Key difference:</strong> Methods = fine-grained, specific. Groups = broad, category-level dependency.
+        </div>
+        <button class="mark-btn" onclick="markDone('t3','testng',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+
+    <div class="qa-card" id="t4">
+      <div class="qa-question" onclick="toggle('t4')">
+        <span class="q-num">Q04</span>
+        <span class="q-text">What are the different ways to exclude tests in TestNG?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          <strong>4 ways to exclude tests:</strong><br><br>
+          1. <em>@Test(enabled = false)</em> — Disable a specific method<br>
+          2. <em>testng.xml exclude tag:</em><br>
+          <code>&lt;methods&gt;&lt;exclude name="loginTest"/&gt;&lt;/methods&gt;</code><br>
+          3. <em>Exclude a group:</em><br>
+          <code>&lt;groups&gt;&lt;run&gt;&lt;exclude name="regression"/&gt;&lt;/run&gt;&lt;/groups&gt;</code><br>
+          4. <em>@Ignore annotation (JUnit-style)</em> — Works with TestNG in some configurations
+        </div>
+        <button class="mark-btn" onclick="markDone('t4','testng',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+
+    <div class="qa-card" id="t5">
+      <div class="qa-question" onclick="toggle('t5')">
+        <span class="q-num">Q05</span>
+        <span class="q-text">What does threadPoolSize mean in TestNG, and how does it work?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          <code>threadPoolSize</code> specifies the <strong>number of threads</strong> to use when running a test method in parallel.<br><br>
+          <code>@Test(threadPoolSize = 3, invocationCount = 9)</code><br><br>
+          This runs the method 9 times using 3 threads simultaneously (3 tests run in parallel at a time).<br><br>
+          <strong>Used for:</strong> Load/stress testing a single endpoint, verifying thread-safety, and performance testing a single test scenario with concurrent executions.
+        </div>
+        <button class="mark-btn" onclick="markDone('t5','testng',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+
+    <div class="qa-card" id="t6">
+      <div class="qa-question" onclick="toggle('t6')">
+        <span class="q-num">Q06</span>
+        <span class="q-text">Why do we need @BeforeSuite and @AfterSuite annotations?</span>
+        <span class="q-toggle">+</span>
+      </div>
+      <div class="qa-answer">
+        <div class="answer-inner">
+          <em>@BeforeSuite</em> — Runs <strong>once before the entire test suite</strong> starts. Used for:<br>
+          • Starting WebDriver server (Selenium Grid)<br>
+          • Setting up test databases<br>
+          • Reading global configuration files<br>
+          • Initializing reporting frameworks (ExtentReports)<br><br>
+          <em>@AfterSuite</em> — Runs <strong>once after all tests complete</strong>. Used for:<br>
+          • Closing browser/driver instances<br>
+          • Sending email reports<br>
+          • Cleaning up test data<br>
+          • Shutting down servers
+          <div class="tip-box"><div class="tip-label">💡 Scope</div>@BeforeSuite/@AfterSuite run once per XML suite. @BeforeTest/@AfterTest run per &lt;test&gt; tag.</div>
+        </div>
+        <button class="mark-btn" onclick="markDone('t6','testng',this)">Mark as Reviewed ✓</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const reviewed = {};
+  const totals = { selenium: 10, apis: 10, postman: 10, git: 5, testng: 6 };
+  const counts = { selenium: 0, apis: 0, postman: 0, git: 0, testng: 0 };
+
+  function toggle(id) {
+    const card = document.getElementById(id);
+    card.classList.toggle('open');
+  }
+
+  function showSection(name, tab) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('visible'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('section-' + name).classList.add('visible');
+    tab.classList.add('active');
+  }
+
+  function markDone(id, section, btn) {
+    if (reviewed[id]) return;
+    reviewed[id] = true;
+    counts[section]++;
+    document.getElementById(id).classList.add('answered');
+    btn.classList.add('done');
+    btn.textContent = '✓ Reviewed';
+    updateProgress();
+    updateScores();
+  }
+
+  function updateProgress() {
+    const total = Object.values(totals).reduce((a,b)=>a+b,0);
+    const done = Object.values(counts).reduce((a,b)=>a+b,0);
+    const pct = Math.round((done/total)*100);
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('progressLabel').textContent = done + ' / ' + total + ' reviewed (' + pct + '%)';
+  }
+
+  function updateScores() {
+    Object.keys(counts).forEach(k => {
+      const el = document.getElementById('score' + k.charAt(0).toUpperCase() + k.slice(1));
+      if (el) el.textContent = counts[k] + '/' + totals[k];
+    });
+  }
+
+  // Initialize score display
+  updateScores();
+</script>
+</body>
+</html>
